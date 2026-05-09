@@ -1,0 +1,40 @@
+
+> thailand-sport-game@1.0.0 build:backend
+> nest build backend
+
+[1m[31mERROR[39m[22m in [1m./apps/backend/node_modules/@mapbox/node-pre-gyp/lib/util/nw-pre-gyp/index.html[39m[22m [1m[32m1:0[39m[22m
+[1mModule parse [1m[31mfailed[39m[22m[1m: [1m[31mUnexpected[39m[22m[1m token (1:0)
+You may need an appropriate loader to handle this file type, currently no loaders are configured to process this file. See https://webpack.js.org/concepts#loaders
+> <!doctype html>
+| <html>
+| <head>[39m[22m
+ @ ./apps/backend/node_modules/@mapbox/node-pre-gyp/lib/ sync ^\.\/.*$ ./util/nw-pre-gyp/index.html
+ @ ./apps/backend/node_modules/@mapbox/node-pre-gyp/lib/node-pre-gyp.js 86:13-36 291:36-53
+ @ ./apps/backend/node_modules/bcrypt/bcrypt.js 3:17-48
+ @ ./apps/backend/src/user/user.service.ts 54:28-45
+ @ ./apps/backend/src/user/user.module.ts 12:23-48
+ @ ./apps/backend/src/app.module.ts 14:22-51
+ @ ./apps/backend/src/main.ts 5:21-44
+
+[1m[31mERROR[39m[22m in [1m./apps/backend/node_modules/@mapbox/node-pre-gyp/lib/util/s3_setup.js[39m[22m [1m[32m76:14-32[39m[22m
+[1mModule [1m[31mnot found[39m[22m[1m: [1m[31mError[39m[22m[1m: Can't resolve 'aws-sdk' in 'D:\Patwasin-product\Thailand-sport-game\apps\backend\node_modules\@mapbox\node-pre-gyp\lib\util'[39m[22m
+ @ ./apps/backend/node_modules/@mapbox/node-pre-gyp/lib/node-pre-gyp.js 15:21-62
+ @ ./apps/backend/node_modules/bcrypt/bcrypt.js 3:17-48
+ @ ./apps/backend/src/user/user.service.ts 54:28-45
+ @ ./apps/backend/src/user/user.module.ts 12:23-48
+ @ ./apps/backend/src/app.module.ts 14:22-51
+ @ ./apps/backend/src/main.ts 5:21-44
+
+[1m[31mERROR[39m[22m in [1m./apps/backend/node_modules/@mapbox/node-pre-gyp/lib/util/s3_setup.js[39m[22m [1m[32m112:15-30[39m[22m
+[1mModule [1m[31mnot found[39m[22m[1m: [1m[31mError[39m[22m[1m: Can't resolve 'nock' in 'D:\Patwasin-product\Thailand-sport-game\apps\backend\node_modules\@mapbox\node-pre-gyp\lib\util'[39m[22m
+ @ ./apps/backend/node_modules/@mapbox/node-pre-gyp/lib/node-pre-gyp.js 15:21-62
+ @ ./apps/backend/node_modules/bcrypt/bcrypt.js 3:17-48
+ @ ./apps/backend/src/user/user.service.ts 54:28-45
+ @ ./apps/backend/src/user/user.module.ts 12:23-48
+ @ ./apps/backend/src/app.module.ts 14:22-51
+ @ ./apps/backend/src/main.ts 5:21-44
+
+[1m[33m2 errors have detailed information that is not shown.
+Use 'stats.errorDetails: true' resp. '--stats-error-details' to show it.[39m[22m
+
+webpack 5.103.0 compiled with [1m[31m3 errors[39m[22m in 5747 ms

@@ -1,0 +1,40 @@
+
+--- Checking prefix 'gameOver' ---
+Found 17 keys in th.json.gameOver
+Found 17 unique gameOver.* usages in code.
+❌ MISSING KEYS:
+- congratulations
+- sorry
+- youWonTournament
+- suddenDeath
+- deductFee
+- moneyLost
+- waitingNextOpponent
+- waitingOtherMatches
+- nextRound
+
+--- Checking prefix 'common' ---
+Found 14 keys in th.json.common
+Found 5 unique common.* usages in code.
+❌ MISSING KEYS:
+- backToHome
+
+--- Checking prefix 'matchmaking' ---
+Found 46 keys in th.json.matchmaking
+Found 38 unique matchmaking.* usages in code.
+❌ MISSING KEYS:
+- customFeeLimit
+- customFeeMin
+- customFeeMax
+- customFeeSelected
+- searching
+
+--- Checking prefix 'nav' ---
+Found 11 keys in th.json.nav
+Found 2 unique nav.* usages in code.
+✅ ALL nav.* KEYS ARE TRANSLATED!
+
+--- Checking prefix 'profile' ---
+Found 35 keys in th.json.profile
+Found 32 unique profile.* usages in code.
+✅ ALL profile.* KEYS ARE TRANSLATED!

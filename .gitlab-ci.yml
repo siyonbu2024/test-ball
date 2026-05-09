@@ -1,0 +1,339 @@
+stages:
+  - build
+  - deploy
+  - notify
+
+variables:
+  REGISTRY: registry.gitlab.com/jetnarongkompang/thailand-sport-game
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_BUILDKIT: "1"
+
+# ---------------------------------------------------------------------------
+# Base template — shared by all build jobs
+# ---------------------------------------------------------------------------
+.docker_base:
+  stage: build
+  image: docker:26
+  services:
+    - docker:26-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+# ---------------------------------------------------------------------------
+# admin-panel
+# Split into two jobs so each runs under the correct GitLab environment,
+# which allows GitLab to inject the right scoped NEXT_PUBLIC_API_URL variable.
+#
+# GitLab CI/CD Variables required:
+#   NEXT_PUBLIC_API_URL              (scope: All)        → https://dev.thailandsportgame.com/backend
+#   NEXT_PUBLIC_API_URL              (scope: production) → https://thailandsportgame.com/backend
+#   ADMIN_PANEL_BASE_PATH            (scope: All)        → /admin/admin-panel
+#   ADMIN_PANEL_BASE_PATH            (scope: production) → /admin/admin-panel
+#   NEXT_PUBLIC_GAME_SERVER_URL      (scope: All)        → https://dev.thailandsportgame.com
+#   NEXT_PUBLIC_GAME_SERVER_URL      (scope: production) → https://thailandsportgame.com
+#   NEXT_PUBLIC_GAME_SERVER_PATH     (scope: All)        → /penalty-shootout/server/socket.io
+#   NEXT_PUBLIC_GAME_SERVER_PATH     (scope: production) → /penalty-shootout/server/socket.io
+# ---------------------------------------------------------------------------
+build:admin-panel:main:
+  extends: .docker_base
+  environment: production
+  script:
+    - echo "API_URL=$NEXT_PUBLIC_API_URL"
+    - echo "GAME_SERVER_URL=$NEXT_PUBLIC_GAME_SERVER_URL"
+    - |
+      docker build \
+        --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
+        --build-arg NEXT_BASE_PATH="$ADMIN_PANEL_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_BASE_PATH="$ADMIN_PANEL_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_URL="$NEXT_PUBLIC_GAME_SERVER_URL" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_PATH="$NEXT_PUBLIC_GAME_SERVER_PATH" \
+        -t $REGISTRY/admin-panel:latest \
+        apps/admin-panel/
+    - docker push $REGISTRY/admin-panel:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - apps/admin-panel/**/*
+
+build:admin-panel:dev:
+  extends: .docker_base
+  script:
+    - echo "API_URL=$NEXT_PUBLIC_API_URL"
+    - echo "GAME_SERVER_URL=$NEXT_PUBLIC_GAME_SERVER_URL"
+    - |
+      docker build \
+        --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
+        --build-arg NEXT_BASE_PATH="$ADMIN_PANEL_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_BASE_PATH="$ADMIN_PANEL_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_URL="$NEXT_PUBLIC_GAME_SERVER_URL" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_PATH="$NEXT_PUBLIC_GAME_SERVER_PATH" \
+        -t $REGISTRY/admin-panel:dev \
+        apps/admin-panel/
+    - docker push $REGISTRY/admin-panel:dev
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+      changes:
+        - apps/admin-panel/**/*
+
+# ---------------------------------------------------------------------------
+# game-client
+# Split into two jobs so each runs under the correct GitLab environment,
+# which allows GitLab to inject the right scoped variables.
+#
+# GitLab CI/CD Variables required:
+#   NEXT_PUBLIC_API_URL          (scope: All)        → https://dev.thailandsportgame.com/backend
+#   NEXT_PUBLIC_API_URL          (scope: production) → https://thailandsportgame.com/backend
+#   GAME_CLIENT_BASE_PATH        (scope: All)        → /penalty-shootout
+#   GAME_CLIENT_BASE_PATH        (scope: production) → /penalty-shootout
+#   NEXT_PUBLIC_GAME_SERVER_URL  (scope: All)        → https://dev.thailandsportgame.com
+#   NEXT_PUBLIC_GAME_SERVER_URL  (scope: production) → https://thailandsportgame.com
+#   NEXT_PUBLIC_GAME_SERVER_PATH (scope: All)        → /penalty-shootout/server/socket.io
+#   NEXT_PUBLIC_GAME_SERVER_PATH (scope: production) → /penalty-shootout/server/socket.io
+# ---------------------------------------------------------------------------
+build:game-client:main:
+  extends: .docker_base
+  environment: production
+  script:
+    - echo "GAME_SERVER_URL=$NEXT_PUBLIC_GAME_SERVER_URL"
+    - echo "GAME_SERVER_PATH=$NEXT_PUBLIC_GAME_SERVER_PATH"
+    - |
+      docker build \
+        --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
+        --build-arg NEXT_BASE_PATH="$GAME_CLIENT_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_BASE_PATH="$GAME_CLIENT_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_URL="$NEXT_PUBLIC_GAME_SERVER_URL" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_PATH="$NEXT_PUBLIC_GAME_SERVER_PATH" \
+        -t $REGISTRY/game-client:latest \
+        apps/game-client/
+    - docker push $REGISTRY/game-client:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - apps/game-client/**/*
+
+build:game-client:dev:
+  extends: .docker_base
+  script:
+    - echo "GAME_SERVER_URL=$NEXT_PUBLIC_GAME_SERVER_URL"
+    - echo "GAME_SERVER_PATH=$NEXT_PUBLIC_GAME_SERVER_PATH"
+    - |
+      docker build \
+        --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
+        --build-arg NEXT_BASE_PATH="$GAME_CLIENT_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_BASE_PATH="$GAME_CLIENT_BASE_PATH" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_URL="$NEXT_PUBLIC_GAME_SERVER_URL" \
+        --build-arg NEXT_PUBLIC_GAME_SERVER_PATH="$NEXT_PUBLIC_GAME_SERVER_PATH" \
+        -t $REGISTRY/game-client:dev \
+        apps/game-client/
+    - docker push $REGISTRY/game-client:dev
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+      changes:
+        - apps/game-client/**/*
+
+# ---------------------------------------------------------------------------
+# backend
+# Triggers when apps/backend/, libs/database/, or root config files change.
+# ---------------------------------------------------------------------------
+build:backend:
+  extends: .docker_base
+  script:
+    - docker build -f apps/backend/Dockerfile -t $REGISTRY/backend:$IMAGE_TAG .
+    - docker push $REGISTRY/backend:$IMAGE_TAG
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - apps/backend/**/*
+        - libs/database/**/*
+        - package.json
+        - nest-cli.json
+        - tsconfig.json
+      variables:
+        IMAGE_TAG: latest
+    - if: $CI_COMMIT_BRANCH == "dev"
+      changes:
+        - apps/backend/**/*
+        - libs/database/**/*
+        - package.json
+        - nest-cli.json
+        - tsconfig.json
+      variables:
+        IMAGE_TAG: dev
+
+# ---------------------------------------------------------------------------
+# game-server
+# Triggers when apps/game-server/, libs/database/, or root config files change.
+# ---------------------------------------------------------------------------
+build:game-server:
+  extends: .docker_base
+  script:
+    - docker build -f apps/game-server/Dockerfile -t $REGISTRY/game-server:$IMAGE_TAG .
+    - docker push $REGISTRY/game-server:$IMAGE_TAG
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - apps/game-server/**/*
+        - libs/database/**/*
+        - package.json
+        - nest-cli.json
+        - tsconfig.json
+      variables:
+        IMAGE_TAG: latest
+    - if: $CI_COMMIT_BRANCH == "dev"
+      changes:
+        - apps/game-server/**/*
+        - libs/database/**/*
+        - package.json
+        - nest-cli.json
+        - tsconfig.json
+      variables:
+        IMAGE_TAG: dev
+
+# ---------------------------------------------------------------------------
+# Deploy
+# Runs after all build jobs finish. SSHes into the server and pulls + restarts
+# docker compose. Uses needs: optional so deploy still runs even if some build
+# jobs were skipped (no file changes in that app).
+#
+# GitLab CI/CD Variables required:
+#   SSH_PRIVATE_KEY        - Private key (type: File) — GitLab writes it to a temp file,
+#                            no base64 or line-ending issues
+#   DEPLOY_HOST            - Server hostname or IP
+#   DEPLOY_USER            - SSH username (e.g. ubuntu, deployer)
+#   DEPLOY_PATH            - Deploy directory (scope: All → /mnt/data/services/dev,
+#                            scope: production → /mnt/data/services/prod)
+#   TELEGRAM_BOT_TOKEN     - Telegram bot token (masked) — injected into server .env on deploy
+#   TELEGRAM_ADMIN_CHAT_ID - Telegram chat/group ID (masked) — injected into server .env on deploy
+# ---------------------------------------------------------------------------
+.deploy_base:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - chmod 400 "$SSH_PRIVATE_KEY"
+    - ssh-add "$SSH_PRIVATE_KEY"
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
+
+deploy:main:
+  extends: .deploy_base
+  environment: production
+  script:
+    - |
+      ssh $DEPLOY_USER@$DEPLOY_HOST \
+        "cd $DEPLOY_PATH && \
+        grep -q '^TELEGRAM_BOT_TOKEN=' .env \
+          && sed -i 's|^TELEGRAM_BOT_TOKEN=.*|TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN|' .env \
+          || echo 'TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN' >> .env && \
+        grep -q '^TELEGRAM_ADMIN_CHAT_ID=' .env \
+          && sed -i 's|^TELEGRAM_ADMIN_CHAT_ID=.*|TELEGRAM_ADMIN_CHAT_ID=$TELEGRAM_ADMIN_CHAT_ID|' .env \
+          || echo 'TELEGRAM_ADMIN_CHAT_ID=$TELEGRAM_ADMIN_CHAT_ID' >> .env && \
+        docker compose pull && \
+        docker compose up -d && \
+        docker compose up -d --force-recreate backend && \
+        docker compose exec nginx nginx -t && \
+        docker compose exec nginx nginx -s reload && \
+        docker system prune -f"
+  needs:
+    - job: build:admin-panel:main
+      optional: true
+    - job: build:game-client:main
+      optional: true
+    - job: build:backend
+      optional: true
+    - job: build:game-server
+      optional: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+deploy:dev:
+  extends: .deploy_base
+  script:
+    - |
+      ssh $DEPLOY_USER@$DEPLOY_HOST \
+        "cd $DEPLOY_PATH && \
+        grep -q '^TELEGRAM_BOT_TOKEN=' .env \
+          && sed -i 's|^TELEGRAM_BOT_TOKEN=.*|TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN|' .env \
+          || echo 'TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN' >> .env && \
+        grep -q '^TELEGRAM_ADMIN_CHAT_ID=' .env \
+          && sed -i 's|^TELEGRAM_ADMIN_CHAT_ID=.*|TELEGRAM_ADMIN_CHAT_ID=$TELEGRAM_ADMIN_CHAT_ID|' .env \
+          || echo 'TELEGRAM_ADMIN_CHAT_ID=$TELEGRAM_ADMIN_CHAT_ID' >> .env && \
+        docker compose pull && \
+        docker compose up -d && \
+        docker compose up -d --force-recreate backend && \
+        docker compose exec nginx nginx -t && \
+        docker compose exec nginx nginx -s reload && \
+        docker system prune -f"
+  needs:
+    - job: build:admin-panel:dev
+      optional: true
+    - job: build:game-client:dev
+      optional: true
+    - job: build:backend
+      optional: true
+    - job: build:game-server
+      optional: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+
+# ---------------------------------------------------------------------------
+# Notify
+# Sends a Discord embed on pipeline success or failure.
+#
+# GitLab CI/CD Variables required:
+#   DISCORD_WEBHOOK_URL - Discord webhook URL (type: Variable, masked)
+# ---------------------------------------------------------------------------
+.notify_base:
+  stage: notify
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+
+notify:success:
+  extends: .notify_base
+  script:
+    - |
+      COMMIT_TITLE=$(echo "$CI_COMMIT_TITLE" | head -c 256)
+      curl -fsSL -X POST "$DISCORD_WEBHOOK_URL" \
+        -H "Content-Type: application/json" \
+        -d "{
+          \"embeds\": [{
+            \"title\": \"Pipeline Passed\",
+            \"color\": 3066993,
+            \"fields\": [
+              { \"name\": \"Branch\",  \"value\": \"$CI_COMMIT_REF_NAME\", \"inline\": true },
+              { \"name\": \"Commit\",  \"value\": \"$COMMIT_TITLE\",        \"inline\": false },
+              { \"name\": \"Pipeline\",\"value\": \"$CI_PIPELINE_URL\",    \"inline\": false }
+            ]
+          }]
+        }"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: on_success
+    - if: $CI_COMMIT_BRANCH == "dev"
+      when: on_success
+
+notify:failure:
+  extends: .notify_base
+  script:
+    - |
+      COMMIT_TITLE=$(echo "$CI_COMMIT_TITLE" | head -c 256)
+      curl -fsSL -X POST "$DISCORD_WEBHOOK_URL" \
+        -H "Content-Type: application/json" \
+        -d "{
+          \"embeds\": [{
+            \"title\": \"Pipeline Failed\",
+            \"color\": 15158332,
+            \"fields\": [
+              { \"name\": \"Branch\",  \"value\": \"$CI_COMMIT_REF_NAME\", \"inline\": true },
+              { \"name\": \"Commit\",  \"value\": \"$COMMIT_TITLE\",        \"inline\": false },
+              { \"name\": \"Pipeline\",\"value\": \"$CI_PIPELINE_URL\",    \"inline\": false }
+            ]
+          }]
+        }"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: on_failure
+    - if: $CI_COMMIT_BRANCH == "dev"
+      when: on_failure

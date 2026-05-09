@@ -1,0 +1,141 @@
+const fs = require('fs');
+const path = require('path');
+
+function updateDict(langFile, newKeys, profileDictUpdates = null) {
+    let data = JSON.parse(fs.readFileSync(langFile, 'utf-8'));
+
+    if (profileDictUpdates) {
+        if (!data.profile) data.profile = {};
+        for (const [k, v] of Object.entries(profileDictUpdates)) {
+            if (typeof v === 'object' && data.profile[k]) {
+                data.profile[k] = { ...data.profile[k], ...v };
+            } else {
+                data.profile[k] = v;
+            }
+        }
+    }
+
+    fs.writeFileSync(langFile, JSON.stringify(data, null, 4), 'utf-8');
+}
+
+const thUpdates = {
+    transactionTypes: {
+        deposit: "เติมเงิน",
+        withdrawal: "ถอนเงิน",
+        entryFee: "ค่าสมัคร",
+        prize: "รางวัล",
+        refund: "คืนเงิน"
+    },
+    withdrawSuccessTitle: "ส่งคำขอถอนเงินสำเร็จ",
+    withdrawSuccessDesc: "ระบบจะดำเนินการถอนเงินภายใน 30 นาที - 12 ชม.",
+    acknowledge: "รับทราบ"
+};
+
+const enUpdates = {
+    transactionTypes: {
+        deposit: "Deposit",
+        withdrawal: "Withdrawal",
+        entryFee: "Entry Fee",
+        prize: "Prize",
+        refund: "Refund"
+    },
+    withdrawSuccessTitle: "Withdrawal Successful",
+    withdrawSuccessDesc: "The system will process your withdrawal within 30 mins - 12 hours.",
+    acknowledge: "Acknowledge"
+};
+
+const zhUpdates = {
+    transactionTypes: {
+        deposit: "存款",
+        withdrawal: "提款",
+        entryFee: "报名费",
+        prize: "奖金",
+        refund: "退款"
+    },
+    withdrawSuccessTitle: "提款申请成功",
+    withdrawSuccessDesc: "系统将在 30 分钟到 12 小时内处理您的提款。",
+    acknowledge: "我知道了"
+};
+
+const baseDir = path.join(__dirname, 'apps', 'game-client', 'src');
+const dictDir = path.join(baseDir, 'lib', 'i18n', 'dictionaries');
+
+updateDict(path.join(dictDir, 'th.json'), {}, thUpdates);
+updateDict(path.join(dictDir, 'en.json'), {}, enUpdates);
+updateDict(path.join(dictDir, 'zh.json'), {}, zhUpdates);
+
+const pagePath = path.join(baseDir, 'app', 'profile', 'page.tsx');
+let content = fs.readFileSync(pagePath, 'utf-8');
+
+if (!content.includes("import { useLanguage }")) {
+    content = content.replace("import { authApi,", "import { useLanguage } from '@/lib/i18n/LanguageContext'\nimport { authApi,");
+}
+
+if (!content.includes("const { t } = useLanguage()")) {
+    content = content.replace("export default function ProfilePage() {", "export default function ProfilePage() {\n    const { t } = useLanguage()");
+}
+
+const replacements = {
+    "'กรุณากรอกข้อมูลให้ครบทุกช่อง'": "t('profile.notifications.fillAllFields')",
+    "'บันทึกข้อมูลธนาคารสำเร็จ'": "t('profile.notifications.saveBankSuccess')",
+    "'บันทึกไม่สำเร็จ กรุณาลองใหม่'": "t('profile.notifications.saveBankFailed')",
+    "'กรุณาเลือกไฟล์รูปภาพเท่านั้น'": "t('profile.notifications.invalidImage')",
+    "'ขนาดไฟล์ใหญ่เกินไป (สูงสุด 50MB)'": "t('profile.notifications.imageTooLarge')",
+    "'อัพโหลดรูปโปรไฟล์สำเร็จ'": "t('profile.notifications.uploadSuccess')",
+    "'อัพโหลดรูปไม่สำเร็จ กรุณาลองใหม่'": "t('profile.notifications.uploadFailed')",
+    "'ขั้นต่ำการถอน 300 บาท'": "t('profile.notifications.withdrawMin')",
+    "'ยอดเงินไม่เพียงพอ'": "t('profile.notifications.insufficientFunds')",
+    "'ส่งคำขอไม่สำเร็จ'": "t('profile.notifications.withdrawFailed')",
+
+    "case 'DEPOSIT': return 'เติมเงิน'": "case 'DEPOSIT': return t('profile.transactionTypes.deposit')",
+    "case 'WITHDRAWAL': return 'ถอนเงิน'": "case 'WITHDRAWAL': return t('profile.transactionTypes.withdrawal')",
+    "case 'ENTRY_FEE': return 'ค่าสมัคร'": "case 'ENTRY_FEE': return t('profile.transactionTypes.entryFee')",
+    "case 'PRIZE': return 'รางวัล'": "case 'PRIZE': return t('profile.transactionTypes.prize')",
+    "case 'REFUND': return 'คืนเงิน'": "case 'REFUND': return t('profile.transactionTypes.refund')",
+
+    ">โปรไฟล์<": ">{t('profile.title')}<",
+    ">ยอดเงินในกระเป๋า<": ">{t('profile.walletBalance')}<",
+    ">ถอนเงิน<": ">{t('profile.withdraw')}<",
+    ">ข้อมูลธนาคาร<": ">{t('profile.bankInfo')}<",
+    ">แก้ไข<": ">{t('profile.edit')}<",
+    ">ยกเลิก<": ">{t('profile.cancel')}<",
+    ">บันทึก<": ">{t('profile.save')}<",
+    ">ธนาคาร<": ">{t('profile.bank')}<",
+    ">เลขบัญชี<": ">{t('profile.accountNumber')}<",
+    ">ชื่อบัญชี<": ">{t('profile.accountName')}<",
+    ">เลือกธนาคาร<": ">{t('profile.selectBank')}<",
+    'placeholder="เลขบัญชี"': 'placeholder={t("profile.accountNumber")}',
+    'placeholder="ชื่อบัญชี"': 'placeholder={t("profile.accountName")}',
+    ">คะแนน<": ">{t('profile.points')}<",
+    ">แมตช์<": ">{t('profile.matches')}<",
+    ">ชนะ<": ">{t('profile.wins')}<",
+    ">ประวัติการแข่งขัน<": ">{t('profile.matchHistory')}<",
+    ">ประวัติธุรกรรม<": ">{t('profile.transactionHistory')}<",
+    ">ยังไม่มีประวัติการแข่งขัน<": ">{t('profile.noMatchHistory')}<",
+    ">ยังไม่มีประวัติธุรกรรม<": ">{t('profile.noTransactionHistory')}<",
+    "'ขอถอนเงิน (รออนุมัติ)'": "t('profile.withdrawPending')",
+    "'ขอถอนเงิน (ถูกปฏิเสธ)'": "t('profile.withdrawRejected')",
+    ">แจ้งถอนเงิน<": ">{t('profile.withdrawRequest')}<",
+    ">จำนวนเงินที่ต้องการถอน<": ">{t('profile.withdrawAmount')}<",
+    ">ขั้นต่ำ 300.00 บาท<": ">{t('profile.minWithdrawal').replace('{amount}', '300.00')}<",
+    ">คงเหลือ: ฿{(profile?.balance || 0).toLocaleString()}<": ">{t('profile.remainingBalance').replace('{amount}', (profile?.balance || 0).toLocaleString())}<",
+    ">ยืนยันการถอนเงิน<": ">{t('profile.confirmWithdraw')}<",
+    ">กรุณาเพิ่มข้อมูลธนาคาร<": ">{t('profile.pleaseAddBankInfo')}<",
+    "ท่านต้องเพิ่มข้อมูลธนาคารให้ครบถ้วน<br />ก่อนทำรายการถอนเงิน": "{t('profile.mustAddBankInfo')}",
+    ">เพิ่มข้อมูล<": ">{t('profile.addInfo')}<",
+    ">ส่งคำขอถอนเงินสำเร็จ<": ">{t('profile.withdrawSuccessTitle')}<",
+    "ระบบจะดำเนินการถอนเงิน<br />\\n                                    ภายใน 30 นาที - 12 ชม.": "{t('profile.withdrawSuccessDesc')}",
+    ">รับทราบ<": ">{t('profile.acknowledge')}<",
+    "'VICTORY'": "t('profile.history.victory')",
+    "'DEFEAT'": "t('profile.history.defeat')",
+    "สมาชิกตั้งแต่ ": "{t('profile.memberSince')} ",
+    "Entry: ฿": "{t('profile.history.entry')} ฿",
+    "คงเหลือ ฿{(item as Transaction).balance_after?.toFixed(2) || '-'}": "{t('profile.remainingBalance').replace('{amount}', String((item as Transaction).balance_after?.toFixed(2) || '-'))}"
+};
+
+for (const [k, v] of Object.entries(replacements)) {
+    content = content.split(k).join(v);
+}
+
+fs.writeFileSync(pagePath, content, 'utf-8');
+console.log("Done refactoring translations.");

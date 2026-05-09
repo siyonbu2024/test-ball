@@ -1,0 +1,33 @@
+{
+    "name": "thailand-sport-game",
+    "version": "1.0.0",
+    "description": "E-Sports Tournament Platform - Monorepo",
+    "private": true,
+    "workspaces": [
+        "apps/*",
+        "libs/*"
+    ],
+    "scripts": {
+        "build": "nest build",
+        "build:backend": "nest build backend",
+        "build:game-server": "nest build game-server",
+        "start:backend": "nest start backend --watch",
+        "start:game-server": "nest start game-server --watch",
+        "start:admin": "npm run dev -w apps/admin-panel",
+        "lint": "npm run lint --workspaces",
+        "test": "npm run test --workspaces"
+    },
+    "devDependencies": {
+        "@nestjs/cli": "^11.0.14",
+        "@types/node": "^20.10.5",
+        "ts-loader": "^9.5.4",
+        "typescript": "^5.3.3"
+    },
+    "engines": {
+        "node": ">=18.0.0",
+        "npm": ">=9.0.0"
+    },
+    "dependencies": {
+        "axios": "^1.13.5"
+    }
+}
